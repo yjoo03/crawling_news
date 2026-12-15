@@ -102,7 +102,3 @@ The tests cover title parsing, URL building, file-name cleaning, the Excel layou
 - Summaries are based on headlines only. Fetching article bodies would allow deeper summaries but needs per-publisher parsing.
 - Google News links are redirect links that resolve in the browser, not the publisher's direct URL.
 - Possible next steps: compare keywords side by side, track a keyword over time, and schedule a daily report.
-
-## Author
-
-YoungJoo Chun, Data Science, University of Wisconsin–Madison
