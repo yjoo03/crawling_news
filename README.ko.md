@@ -103,6 +103,4 @@ python -m pytest
 - 구글뉴스 링크는 브라우저에서 원문으로 넘어가는 리다이렉트 링크이고, 언론사 원래 주소는 아닙니다.
 - 다음에 해볼 것: 키워드 여러 개 비교, 키워드 추이 추적, 매일 자동 보고서.
 
-## 만든 사람
 
-전영주 (YoungJoo Chun), University of Wisconsin–Madison 데이터사이언스 전공
