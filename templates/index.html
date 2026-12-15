@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구글뉴스 키워드 검색 · Gemini 요약</title>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --card: #ffffff;
+    --border: #e3e3e6;
+    --text: #1c1c1e;
+    --muted: #6b6b70;
+    --accent: #3b5bdb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+
+  form.search {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 24px;
+  }
+  form.search input[type=text] {
+    flex: 1 1 220px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  form.search select {
+    padding: 10px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  form.search button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  form.search button:hover { opacity: 0.9; }
+
+  .error {
+    background: #fdecec;
+    border: 1px solid #f5b5b5;
+    color: #a3262c;
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    white-space: pre-wrap;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .overall { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+
+  .result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .result-head .count { font-size: 13px; color: var(--muted); }
+  .download {
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+    border: 1px solid var(--accent);
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+  .download:hover { background: var(--accent); color: white; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.idx { color: var(--muted); width: 28px; }
+  td.title a { color: var(--text); font-weight: 600; text-decoration: none; }
+  td.title a:hover { text-decoration: underline; }
+  td.meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  td.summary { color: #333; }
+  .empty { color: var(--muted); font-size: 14px; padding: 20px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>구글뉴스 키워드 검색 + Gemini 요약</h1>
+  <div class="sub">키워드를 입력하면 구글뉴스 검색 결과를 모아 Gemini로 동향을 요약합니다.</div>
+
+  <form class="search" method="get" action="/">
+    <input type="text" name="keyword" placeholder="예: K뷰티" value="{{ keyword }}" required>
+    <select name="days">
+      {% for d in [1,3,7,14,30] %}
+      <option value="{{ d }}" {% if d == days %}selected{% endif %}>최근 {{ d }}일</option>
+      {% endfor %}
+    </select>
+    <select name="max">
+      {% for m in [10,20,30,50] %}
+      <option value="{{ m }}" {% if m == max_items %}selected{% endif %}>{{ m }}건</option>
+      {% endfor %}
+    </select>
+    <button type="submit">검색</button>
+  </form>
+
+  {% if error %}
+  <div class="error">오류가 발생했습니다: {{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+    <div class="card">
+      <h2>전체 동향 요약 (Gemini)</h2>
+      <div class="overall">{{ result.overall_summary }}</div>
+    </div>
+
+    <div class="result-head">
+      <span class="count">"{{ result.keyword }}" 검색결과 {{ result.articles|length }}건</span>
+      <a class="download" href="/export.xlsx?keyword={{ keyword|urlencode }}&days={{ days }}&max={{ max_items }}">엑셀로 다운로드</a>
+    </div>
+
+    <div class="card">
+      {% if result.articles %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>제목 / 요약</th>
+            <th>언론사</th>
+            <th>발행일</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in result.articles %}
+          <tr>
+            <td class="idx">{{ loop.index }}</td>
+            <td class="title">
+              <a href="{{ a.link }}" target="_blank" rel="noopener">{{ a.title }}</a>
+              {% if a.gemini_summary %}<div class="summary">{{ a.gemini_summary }}</div>{% endif %}
+            </td>
+            <td class="meta">{{ a.source }}</td>
+            <td class="meta">{{ a.published }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty">검색 결과가 없습니다.</div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+</body>
+</html>
